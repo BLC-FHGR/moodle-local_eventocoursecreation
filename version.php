@@ -25,7 +25,7 @@
 defined('MOODLE_INTERNAL') || die;
 
 $plugin->version   = 2026120700; // The current module version (Date: YYYYMMDDXX)
-$plugin->requires  = 2016120500; // Requires this Moodle version.
+$plugin->requires  = 2026042000; // Moodle 5.2, the only release the plugin is developed and run on.
 $plugin->component = 'local_eventocoursecreation';
 $plugin->maturity  = MATURITY_STABLE;
 $plugin->release   = "2.3.0"; // User-friendly version number.

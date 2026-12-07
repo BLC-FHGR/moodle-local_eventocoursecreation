@@ -13,10 +13,10 @@ access to the Evento SOAP webservice.
 
 *   `local_evento`, in a version that offers `getEventoModulBeschreibung`. The module
     description import needs that operation, course creation works without it.
-*   Moodle. The plugin is developed and run on Moodle 5.2. The `requires` value in
-    `version.php` still names 2016120500 and is older than what the code actually needs:
-    the module description import uses `\core_courseformat\formatactions` and
-    `\core\cron`, which older releases do not have.
+*   Moodle 5.2, which `version.php` requires. The plugin is developed and run on that
+    release only. The module description import uses `\core_courseformat\formatactions`
+    and `\core\cron`, which older releases do not have. Whether an earlier release than
+    5.2 would still work has not been tested.
 
 ## Course creation
 
@@ -82,10 +82,10 @@ changes in Evento. Teachers cannot edit, move, hide or delete it.
     a role that gained the right to edit activities later is covered as well.
 *   The credits of the module are written into the module properties of the description.
     They live on the Evento event and not on the module description, so they need a second
-    webservice call, which is only made while the credits are switched on. An
-    It goes in front of the first property, wrapped in the
-    configured element; Evento writes every property as a definition list of its own, so
-    the default `dl` spaces it exactly like one property against the next.
+    webservice call, which is only made while the credits are switched on. The sentence
+    goes in front of the first property, wrapped in the configured element. Evento writes
+    every property as a definition list of its own, so the default `dl` spaces it exactly
+    like one property against the next.
 
 ### Settings
 

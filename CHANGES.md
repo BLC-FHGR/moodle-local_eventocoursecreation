@@ -1,8 +1,55 @@
 # Changes for local_eventocoursecreation
 
+## Version 2.3.0 (2026120700)
+*   Neue Einstellung "Beschreibungszeile anzeigen": Die Zeile mit Evento-Version und
+    Gültigkeitsdatum über der Modulbeschreibung wird nur noch angezeigt, wenn die
+    Einstellung aktiv ist. Standardmässig ist sie aus. Eine Änderung schreibt beim nächsten
+    Lauf jede Seite einmal neu, die Zeile wird dabei entfernt oder hinzugefügt.
+*   Moodle 5.2 ist als Mindestversion eingetragen, die einzige Version, auf der das Plugin
+    entwickelt und betrieben wird.
+
+## Version 2.2.1 (2026112500)
+*   `cli/preview_moduldescription.php`: Neue Option `--soap` zeigt die unveränderten
+    SOAP-Antworten von Evento, auch mit Feldern, welche die lokale WSDL nicht kennt. Die
+    Personendaten der Anlassleitung werden weggelassen.
+*   Die Prüfung "the hash is stable" der Preview schlug seit Titel und Credits immer fehl.
+    Import und Preview bauen den Seiteninhalt jetzt über dieselbe Methode auf.
+
+## Version 2.2.0 (2026091400)
+*   Import der Evento-Modulbeschreibung als Textseite oben im allgemeinen Abschnitt,
+    geschützt vor Bearbeitung durch Lehrpersonen und bei jeder Änderung in Evento
+    aktualisiert.
+*   Auslösung bei Kurserstellung und Wiederherstellung sowie über einen nächtlichen Task.
+*   Zeile mit Evento-Version und Gültigkeitsdatum über der Beschreibung.
+*   Einstellbarer Titel über der Beschreibung.
+*   Satz mit den Credits des Moduls, mit Checkbox abschaltbar.
+*   Weitere Evento-Präfixe `modk`, `mods`, `modh` und `modg` werden erkannt.
+*   Eine fehlende Beschreibung in Evento gilt nicht mehr als Ausfall des Webservice.
+*   CLI-Werkzeuge `sync_moduldescriptions.php`, `preview_moduldescription.php` und
+    `diagnose_moduldescription.php`.
+*   Benötigt `local_evento` ab Version 2026091400.
+
+## Version 2.1.3 (2023121800)
+*   Doppelte Evento-Einschreibemethoden in Kursen verhindert.
+*   Doppelte Einschreibungen bei gegenseitig verknüpften Parallelanlässen verhindert.
+*   Veraltetes `cache/lib.php` nicht mehr eingebunden.
+
+## Version 2.1.2 (2023121800)
+*   Parallelanlässe werden unterstützt, mit Prüfung auf bereits bestehende Einschreibungen.
+*   Optionales eigenes Startdatum für neue Kurse.
+*   Der Menüeintrag in den Kursbereichseinstellungen wird bei Kursbereichen ohne idnumber
+    oder mit Semesterkennung (`.FS`, `.HS`) ausgeblendet.
+*   Präfix für EMBA-Kurse, Punkt aus der Modul-ID entfernt.
+*   Ersatz des veralteten `coursecatlib`.
+*   Diverse Fehlerkorrekturen.
+
+## Version 2.1 (2018220522)
+*   Evento-Anlässe werden in fester Reihenfolge abgerufen (#23).
+
 ## Version 2.0 (2018220500)
-*   Kursberichseinstellungsseite
-*   Zeitpunkt oder Zeitfenster für die Kurserstellung kann für Herbs- und Frühlingsemester gesetzt werden
+*   Einstellungsseite pro Kursbereich
+*   Zeitpunkt oder Zeitfenster für die Kurserstellung kann für Herbst- und Frühlingssemester
+    gesetzt werden
 *   Neue Namensgebung von Kursen nach dem Entwurf der Namenskonvention
 *   Neue Einstellung für die Kurssichtbarkeit von neuen Kursen
 *   Neue Einstellung für die Anzahl von Abschnitten in neuen Kursen
