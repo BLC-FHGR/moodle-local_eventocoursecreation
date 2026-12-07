@@ -1380,4 +1380,65 @@ final class modul_description_test extends \advanced_testcase {
         $this->assertSame('', modul_description::build_content('', 4, $settings));
         $this->assertNull(modul_description::content_hash(modul_description::build_content(null, 4, $settings)));
     }
+
+    /**
+     * The description line is off unless an administrator enables it.
+     */
+    public function test_get_settings_leaves_the_description_line_off_by_default(): void {
+        $this->resetAfterTest();
+
+        unset_config('moduldescriptionshowintro', 'local_eventocoursecreation');
+        $this->assertFalse(modul_description::get_settings()->showintro);
+
+        set_config('moduldescriptionshowintro', 0, 'local_eventocoursecreation');
+        $this->assertFalse(modul_description::get_settings()->showintro);
+
+        set_config('moduldescriptionshowintro', 1, 'local_eventocoursecreation');
+        $this->assertTrue(modul_description::get_settings()->showintro);
+    }
+
+    /**
+     * Switched off the page gets no line, switched on it gets the line build_intro() builds.
+     */
+    public function test_build_page_intro_follows_the_setting(): void {
+        $normalized = $this->make_normalized();
+
+        $this->assertSame('', modul_description::build_page_intro($normalized, $this->make_settings()));
+        $this->assertSame('',
+            modul_description::build_page_intro($normalized, $this->make_settings(array('showintro' => false))));
+        $this->assertSame(modul_description::build_intro($normalized),
+            modul_description::build_page_intro($normalized, $this->make_settings(array('showintro' => true))));
+        $this->assertStringContainsString('eventomb-meta',
+            modul_description::build_page_intro($normalized, $this->make_settings(array('showintro' => true))));
+    }
+
+    /**
+     * Switched on, a description without version and validity still gets no line.
+     */
+    public function test_build_page_intro_without_any_metadata(): void {
+        $settings = $this->make_settings(array('showintro' => true));
+
+        $this->assertSame('', modul_description::build_page_intro(null, $settings));
+        $this->assertSame('', modul_description::build_page_intro(
+            $this->make_normalized(array('mbversion' => null, 'mbgueltigab' => null)), $settings));
+    }
+
+    /**
+     * Switching the line off writes a page still carrying it once, and leaves it alone afterwards.
+     */
+    public function test_switching_the_description_line_off_rewrites_the_page_once(): void {
+        $record = $this->make_record();
+        $normalized = $this->make_normalized();
+        $off = $this->make_settings(array('showintro' => false));
+        $wanted = modul_description::page_state(modul_description::build_page_intro($normalized, $off));
+
+        $first = modul_description::decide($record, $normalized, $record->contenthash, $record->contenthash,
+            $off, null, modul_description::page_state(modul_description::build_intro($normalized)), $wanted);
+        $second = modul_description::decide($record, $normalized, $record->contenthash, $record->contenthash,
+            $off, null, modul_description::page_state(''), $wanted);
+
+        $this->assertSame(modul_description::ACTION_UPDATE, $first->action);
+        $this->assertStringContainsString('description line', $first->reason);
+        $this->assertSame(modul_description::ACTION_NONE, $second->action);
+    }
 }

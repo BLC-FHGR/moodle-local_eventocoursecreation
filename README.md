@@ -75,7 +75,9 @@ changes in Evento. Teachers cannot edit, move, hide or delete it.
     version and validity are kept in a link record.
 *   The description line above the text names the Evento version and the date the
     description is valid from. It is built in the language of the site and the time zone of
-    the server, so that it comes out the same on every run.
+    the server, so that it comes out the same on every run. It is only shown while the
+    setting "Show the description line" is enabled, which it is not by default. Switching
+    the setting rewrites every page once on the next run, the line is added or removed.
 *   The editing protection is checked on every pass, not only when the page is written, so
     a role that gained the right to edit activities later is covered as well.
 *   The credits of the module are written into the module properties of the description.
@@ -93,6 +95,7 @@ changes in Evento. Teachers cannot edit, move, hide or delete it.
 | Courses to synchronise | Running and future courses, or future courses only |
 | Page name | Name of the page resource |
 | Heading above the description | Put in front of the text inside the page, empty for none |
+| Show the description line | Shows Evento version and validity above the text, off by default |
 | Show the credits | Switches the credits sentence on and off, with it the second webservice call |
 | Credits sentence | Written into the module properties, `[ECTS]` carries the Evento value |
 | Element of the credits sentence | Decides how large the sentence is shown |

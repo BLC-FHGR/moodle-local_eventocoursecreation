@@ -168,6 +168,10 @@ if ($hassiteconfig) {
                     get_string('moduldescriptionheading_help', 'local_eventocoursecreation'),
                     EVENTOCOURSECREATION_MB_HEADING, PARAM_TEXT));
 
+    $settings->add(new admin_setting_configcheckbox('local_eventocoursecreation/moduldescriptionshowintro',
+                    new lang_string('moduldescriptionshowintro', 'local_eventocoursecreation'),
+                    new lang_string('moduldescriptionshowintro_help', 'local_eventocoursecreation'), 0));
+
     $settings->add(new admin_setting_configcheckbox('local_eventocoursecreation/moduldescriptionshowects',
                     new lang_string('moduldescriptionshowects', 'local_eventocoursecreation'),
                     new lang_string('moduldescriptionshowects_help', 'local_eventocoursecreation'), 1));

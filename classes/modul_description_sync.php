@@ -250,7 +250,7 @@ class modul_description_sync {
         // Neither the description line nor the name is part of the content and therefore
         // neither is covered by the hash. Both are compared separately, so that a page whose
         // line went stale or which was renamed by hand is brought back.
-        $newintro = modul_description::build_intro($normalized);
+        $newintro = modul_description::build_page_intro($normalized, $this->settings);
         $newname = $this->settings->onrename === EVENTOCOURSECREATION_MB_ONRENAME_RESET
             ? $this->settings->pagename : null;
         $wanted = modul_description::page_state($newintro, $newname);

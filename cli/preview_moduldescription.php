@@ -230,7 +230,7 @@ $previewsettings = \local_eventocoursecreation\modul_description::get_settings()
 $cleaned = \local_eventocoursecreation\modul_description::build_content($raw, $ects, $previewsettings);
 $hash = \local_eventocoursecreation\modul_description::content_hash($cleaned);
 // The built in sample carries no evento metadata, so the description stays empty there.
-$intro = \local_eventocoursecreation\modul_description::build_intro($normalized ?? null);
+$intro = \local_eventocoursecreation\modul_description::build_page_intro($normalized ?? null, $previewsettings);
 
 if (!empty($options['raw'])) {
     cli_writeln('');
@@ -244,7 +244,11 @@ if (!empty($options['raw'])) {
 
 cli_writeln('');
 cli_writeln('== The description shown above the content ==');
-cli_writeln('  ' . ($intro === '' ? 'none, evento names neither a version nor a validity' : $intro));
+if (empty($previewsettings->showintro)) {
+    cli_writeln('  none, the description line is switched off in the settings');
+} else {
+    cli_writeln('  ' . ($intro === '' ? 'none, evento names neither a version nor a validity' : $intro));
+}
 
 cli_writeln('');
 cli_writeln('== This is what the page would hold (' . strlen($cleaned) . ' bytes) ==');

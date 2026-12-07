@@ -88,6 +88,8 @@ class modul_description {
         $settings->cmidnumber = trim((string)($config->moduldescriptioncmidnumber ?? EVENTOCOURSECREATION_MB_CMIDNUMBER));
         // An empty heading is a valid choice, so no default is put back in below.
         $settings->heading = trim((string)($config->moduldescriptionheading ?? EVENTOCOURSECREATION_MB_HEADING));
+        // Off unless enabled, the line is only shown on request.
+        $settings->showintro = !empty($config->moduldescriptionshowintro ?? 0);
         $settings->showects = !empty($config->moduldescriptionshowects ?? 1);
         $settings->ectstext = trim((string)($config->moduldescriptionectstext ?? EVENTOCOURSECREATION_MB_ECTSTEXT));
         $settings->ectstag = self::sanitise_ects_tag($config->moduldescriptionectstag ?? EVENTOCOURSECREATION_MB_ECTSTAG);
@@ -757,6 +759,26 @@ class modul_description {
         $text = get_string_manager()->get_string($key, 'local_eventocoursecreation', $a, $lang);
 
         return \html_writer::tag('p', s($text), array('class' => self::CLASS_PREFIX . '-meta'));
+    }
+
+    /**
+     * Builds the description line the page should carry, honouring the settings.
+     *
+     * Switched off, the wanted line is empty and not null. decide() then finds every page
+     * still carrying a line out of date and writes it once without, and an empty intro
+     * also switches printintro off, see modul_description_page. Switched on again, the
+     * line comes back the same way.
+     *
+     * @param \stdClass|null $normalized the normalized evento answer
+     * @param \stdClass $settings the settings as returned by {@see self::get_settings()}
+     * @return string the html of the description, empty when switched off or evento names neither value
+     */
+    public static function build_page_intro($normalized, \stdClass $settings): string {
+        if (empty($settings->showintro)) {
+            return '';
+        }
+
+        return self::build_intro($normalized);
     }
 
     /**
