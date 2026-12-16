@@ -200,6 +200,23 @@ class modul_description {
     }
 
     /**
+     * Tells whether evento answered with a placeholder instead of a description.
+     *
+     * For a module without a description evento used to answer with a fault. Since the
+     * markup of the descriptions changed it may answer with a document saying that there
+     * is no description, and leaves status, version and validity empty. A real description
+     * carries all three. idMB on the other hand is empty in both cases and tells nothing.
+     *
+     * @param \stdClass $normalized the normalized evento answer
+     * @return bool true if the answer is a placeholder
+     */
+    public static function is_placeholder(\stdClass $normalized): bool {
+        return is_null($normalized->idstatus ?? null)
+            && is_null($normalized->mbversionscaled ?? null)
+            && is_null($normalized->mbgueltigab ?? null);
+    }
+
+    /**
      * Rewrites the evento markup into something moodle keeps.
      *
      * Moodle purifies html against the doctype XHTML 1.0 Transitional, see
@@ -247,6 +264,8 @@ class modul_description {
         foreach ($xpath->query('.//*', $root) as $element) {
             self::attributes_to_classes($element);
         }
+        // Runs after the classes are built, which still need the original ids.
+        self::keep_link_targets($xpath, $root);
         foreach ($xpath->query('.//article | .//section', $root) as $element) {
             self::rename_element($doc, $element, 'div');
         }
@@ -318,6 +337,47 @@ class modul_description {
     }
 
     /**
+     * Keeps the ids an internal link of the description points to, and only those.
+     *
+     * A module group links from its table of contents to the descriptions of its courses
+     * with links like href="#modul-29763". The purifier is told to keep ids, see
+     * {@see self::clean_content()}, so every other id is removed here. The ids which stay
+     * get the class prefix, so they cannot clash with an id of the moodle page around
+     * them, and the links are rewritten to match.
+     *
+     * @param \DOMXPath $xpath the xpath of the document
+     * @param \DOMElement $root the wrapper holding the description
+     * @return void
+     */
+    protected static function keep_link_targets(\DOMXPath $xpath, \DOMElement $root) {
+        $targets = array();
+        foreach ($xpath->query('.//a[starts-with(@href, "#")]', $root) as $link) {
+            $targets[substr($link->getAttribute('href'), 1)] = true;
+        }
+
+        $kept = array();
+        foreach ($xpath->query('.//*[@id]', $root) as $element) {
+            $id = $element->getAttribute('id');
+            $token = self::to_class_token($id);
+            if (!isset($targets[$id]) || $token === '' || isset($kept[$id])) {
+                $element->removeAttribute('id');
+                continue;
+            }
+            $kept[$id] = self::CLASS_PREFIX . '-' . $token;
+            $element->setAttribute('id', $kept[$id]);
+        }
+
+        foreach ($xpath->query('.//a[starts-with(@href, "#")]', $root) as $link) {
+            $id = substr($link->getAttribute('href'), 1);
+            if (isset($kept[$id])) {
+                $link->setAttribute('href', '#' . $kept[$id]);
+            }
+            // A link to an anchor the description does not hold stays as it is, it is
+            // harmless and leaving it shows that evento sent it.
+        }
+    }
+
+    /**
      * Carries the id and the data attributes of one element over into its class attribute.
      *
      * @param \DOMElement $element the element to rewrite, changed in place
@@ -365,10 +425,12 @@ class modul_description {
      */
     protected static function rename_element(\DOMDocument $doc, \DOMElement $element, $tagname) {
         $replacement = $doc->createElement($tagname);
-        // Only the class attribute is carried over, the id and the data attributes would be
-        // dropped by the purifier anyway and their meaning already sits in the classes.
-        if ($element->hasAttribute('class')) {
-            $replacement->setAttribute('class', $element->getAttribute('class'));
+        // The data attributes would be dropped by the purifier anyway and their meaning
+        // already sits in the classes. An id left at this point is a link target.
+        foreach (array('class', 'id') as $attribute) {
+            if ($element->hasAttribute($attribute)) {
+                $replacement->setAttribute($attribute, $element->getAttribute($attribute));
+            }
         }
         while ($element->firstChild) {
             $replacement->appendChild($element->firstChild);
@@ -406,7 +468,9 @@ class modul_description {
             return '';
         }
 
-        return clean_text($html, FORMAT_HTML);
+        // The ids are kept for the anchors of a module group. convert_structure() has
+        // already removed every id no link points to.
+        return clean_text($html, FORMAT_HTML, array('allowid' => true));
     }
 
     /**
@@ -558,6 +622,11 @@ class modul_description {
         if (is_null($root)) {
             return $content;
         }
+        if (self::names_ects($xpath, $root)) {
+            // The current markup of evento shows the credits in a table of its own, a
+            // sentence would only repeat them.
+            return $content;
+        }
 
         self::insert_ects_element($doc, $xpath, $root, $text, $settings);
 
@@ -567,6 +636,21 @@ class modul_description {
         }
 
         return $result;
+    }
+
+    /**
+     * Tells whether the description already shows the credits itself.
+     *
+     * Evento marks the credits with data-field="ects", which convert_structure() turns
+     * into a class. The older markup carried no such field.
+     *
+     * @param \DOMXPath $xpath the xpath of the document
+     * @param \DOMElement $root the wrapper holding the description
+     * @return bool true if a field with the credits is there
+     */
+    protected static function names_ects(\DOMXPath $xpath, \DOMElement $root): bool {
+        return $xpath->query('.//*[contains(concat(" ", normalize-space(@class), " "), '
+            . '" ' . self::CLASS_PREFIX . '-field-ects ")]', $root)->length > 0;
     }
 
     /**
@@ -857,6 +941,10 @@ class modul_description {
 
         if (!is_object($normalized)) {
             return self::action(self::ACTION_SKIP_NODESCRIPTION, 'evento knows no description for this event number');
+        }
+        if (self::is_placeholder($normalized)) {
+            return self::action(self::ACTION_SKIP_NODESCRIPTION,
+                'evento knows no description for this event number, it sent a placeholder');
         }
         if (!empty($settings->allowedstatus) && !in_array((int)$normalized->idstatus, $settings->allowedstatus, true)) {
             return self::action(self::ACTION_SKIP_STATUS, "status {$normalized->idstatus} is not accepted");

@@ -637,6 +637,123 @@ final class modul_description_test extends \advanced_testcase {
     }
 
     /**
+     * The placeholder evento sends for a module without a description is skipped.
+     *
+     * Taken from a real answer: status, version and validity are nil, idMB as well.
+     */
+    public function test_decide_skips_a_placeholder(): void {
+        $normalized = $this->make_normalized(array('idmb' => null, 'idstatus' => null, 'mbversion' => null,
+            'mbversionscaled' => null, 'mbversionstring' => null, 'mbgueltigabraw' => null, 'mbgueltigab' => null,
+            'mbtext' => '<main data-art="einzelmodul"><section class="modul" data-modulbeschreibung="fehlt">'
+                . '<p class="keine-modulbeschreibung">Keine Modulbeschreibung</p></section></main>'));
+
+        $this->assertTrue(modul_description::is_placeholder($normalized));
+        foreach (array(array(61003), array()) as $allowedstatus) {
+            $result = modul_description::decide(null, $normalized, sha1('x'), null,
+                $this->make_settings(array('allowedstatus' => $allowedstatus)));
+            $this->assertSame(modul_description::ACTION_SKIP_NODESCRIPTION, $result->action);
+        }
+    }
+
+    /**
+     * A real description of the current markup carries no idMB either and is no placeholder.
+     */
+    public function test_a_description_without_idmb_is_no_placeholder(): void {
+        $normalized = $this->make_normalized(array('idmb' => null));
+
+        $this->assertFalse(modul_description::is_placeholder($normalized));
+        $this->assertFalse(modul_description::is_placeholder($this->make_normalized(
+            array('idstatus' => null, 'mbversionscaled' => null))));
+    }
+
+    /**
+     * An excerpt of a module group in the current markup of evento.
+     *
+     * @return string the markup, shortened from a real answer
+     */
+    private static function group_sample(): string {
+        return '<main class="modulbeschreibungen" data-art="kursgruppe">'
+            . '<section class="modul" id="modul-29950" data-rolle="chef">'
+            . '<header class="modul-kopf"><h1 class="modul-titel">Kursgruppe: Recht</h1></header>'
+            . '<nav class="kursgruppe"><ul>'
+            . '<li><a href="#modul-29762">Recht: Grundlagen</a></li>'
+            . '<li><a href="#modul-99999">Nicht vorhanden</a></li>'
+            . '</ul></nav>'
+            . '<table class="modul-daten"><tbody><tr><td data-field="ects">4</td></tr></tbody></table>'
+            . '<article class="modulbeschreibung"><section data-field="leitidee" id="leitidee">'
+            . '<h2>Leitidee</h2><p>Text</p></section></article>'
+            . '</section>'
+            . '<section class="modul" id="modul-29762" data-rolle="kurs" data-angefragt="true">'
+            . '<p class="kursgruppe-hinweis"><a href="#modul-29950">Recht</a></p>'
+            . '<table class="modul-daten"><tbody><tr><td data-field="ects">2</td></tr></tbody></table>'
+            . '</section></main>';
+    }
+
+    /**
+     * The anchors of a module group keep working after the cleaning.
+     */
+    public function test_clean_content_keeps_the_anchors_of_a_module_group(): void {
+        $result = modul_description::clean_content(self::group_sample());
+
+        $this->assertStringContainsString('id="eventomb-modul-29950"', $result);
+        $this->assertStringContainsString('id="eventomb-modul-29762"', $result);
+        $this->assertStringContainsString('href="#eventomb-modul-29762"', $result);
+        $this->assertStringContainsString('href="#eventomb-modul-29950"', $result);
+        // No link points to it, so the id goes, its meaning stays in the class.
+        $this->assertStringNotContainsString('id="leitidee"', $result);
+        $this->assertStringNotContainsString('id="eventomb-leitidee"', $result);
+        $this->assertStringContainsString('eventomb-leitidee', $result);
+        // A link to an anchor that is not there is left alone.
+        $this->assertStringContainsString('href="#modul-99999"', $result);
+    }
+
+    /**
+     * The older markup carries ids but no internal links, so no id survives.
+     */
+    public function test_clean_content_drops_ids_without_a_link(): void {
+        $result = modul_description::clean_content(self::SAMPLE);
+
+        $this->assertStringNotContainsString(' id="', $result);
+    }
+
+    /**
+     * Ids evento writes into a field cannot be used to smuggle in an id of their own.
+     */
+    public function test_clean_content_keeps_only_prefixed_ids(): void {
+        $html = '<p id="page-header">x</p><a href="#page-header">y</a>';
+
+        $result = modul_description::clean_content($html);
+
+        $this->assertStringContainsString('id="eventomb-page-header"', $result);
+        $this->assertStringNotContainsString('id="page-header"', $result);
+    }
+
+    /**
+     * The current markup shows the credits itself, the sentence would repeat them.
+     */
+    public function test_add_ects_leaves_out_the_sentence_when_evento_names_the_credits(): void {
+        $settings = $this->make_settings(array('ectstext' => 'Dieses Modul hat [ECTS]ECTS', 'ectstag' => 'dt'));
+        $content = modul_description::clean_content(self::group_sample());
+
+        $result = modul_description::add_ects($content, 2.0, $settings);
+
+        $this->assertSame($content, $result);
+        $this->assertStringNotContainsString('eventomb-ects"', $result);
+    }
+
+    /**
+     * A description of the current markup gives the same hash on every build.
+     */
+    public function test_build_content_of_a_module_group_is_stable(): void {
+        $settings = $this->make_settings(array('ectstext' => 'Dieses Modul hat [ECTS]ECTS', 'heading' => 'Titel'));
+
+        $first = modul_description::build_content(self::group_sample(), 2.0, $settings);
+        $second = modul_description::build_content(self::group_sample(), 2.0, $settings);
+
+        $this->assertSame(modul_description::content_hash($first), modul_description::content_hash($second));
+    }
+
+    /**
      * A description which is not approved is not imported.
      */
     public function test_decide_rejects_a_status_which_is_not_allowed(): void {

@@ -66,6 +66,9 @@ changes in Evento. Teachers cannot edit, move, hide or delete it.
     purifier, so their meaning is carried over into class attributes prefixed `eventomb`.
     Fields whose value Evento delivers entity encoded are unpacked into real markup.
     Everything is purified afterwards, mod_page renders without cleaning.
+*   An `id` survives only where an internal link of the description points to it, as in
+    the table of contents of a module group. It gets the prefix `eventomb-`, so it cannot
+    clash with an id of the Moodle page, and the link is rewritten to match.
 *   The page is recognised again by the idnumber of the course module,
     `evento.modulbeschreibung` by default. That idnumber survives a course backup and
     restore, which is how a page carried over from a template is taken over instead of
@@ -85,7 +88,8 @@ changes in Evento. Teachers cannot edit, move, hide or delete it.
     webservice call, which is only made while the credits are switched on. The sentence
     goes in front of the first property, wrapped in the configured element. Evento writes
     every property as a definition list of its own, so the default `dl` spaces it exactly
-    like one property against the next.
+    like one property against the next. The current markup of Evento shows the credits in
+    a table of its own (`data-field="ects"`), the sentence is left out there.
 
 ### Settings
 
@@ -111,7 +115,8 @@ changes in Evento. Teachers cannot edit, move, hide or delete it.
 | Retry delay in hours | How long a course is held back after a failure |
 
 A module without a description in Evento is not a failure. Evento answers such a request
-with a fault, which is recognised and stored as a missing description, without holding the
+either with a fault or with a placeholder, a document without status, version and
+validity. Both are recognised and stored as a missing description, without holding the
 course back and without stopping the run.
 
 A real failure holds the course back for the retry delay above and nothing else. Only a

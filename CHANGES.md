@@ -1,5 +1,19 @@
 # Changes for local_eventocoursecreation
 
+## Version 2.3.1 (2026121600)
+*   Evento meldet ein Modul ohne Beschreibung neu mit einem Platzhalter statt mit einem
+    Fault. Eine Antwort ohne Status, Version und Gültigkeitsdatum gilt jetzt als fehlende
+    Beschreibung. Bisher wurde sie als "skipstatus" mit leerem Status übersprungen.
+*   Die Sprunglinks einer Modulgruppe (Inhaltsverzeichnis zu den Kursen) funktionieren.
+    Die Ziele behalten ihre ID mit der Vorsilbe `eventomb-`, alle anderen IDs werden
+    weiterhin entfernt.
+*   Der Credits-Satz entfällt, wenn Evento die ECTS selbst in der Beschreibung zeigt.
+*   Preview: Die Prüfung "definition list survived" heisst jetzt "evento structure
+    survived" und akzeptiert auch eine Tabelle. Neue Prüfung, dass jeder interne Link
+    sein Ziel findet. Ein Platzhalter wird als solcher gemeldet.
+*   Seiten im neuen Format werden beim nächsten Lauf einmal neu geschrieben, Seiten im
+    alten Format bleiben unverändert.
+
 ## Version 2.3.0 (2026120700)
 *   Neue Einstellung "Beschreibungszeile anzeigen": Die Zeile mit Evento-Version und
     Gültigkeitsdatum über der Modulbeschreibung wird nur noch angezeigt, wenn die

@@ -102,6 +102,19 @@ function local_eventocoursecreation_preview_print_soap(array $responses) {
     }
 }
 
+/**
+ * Lists the internal links of a piece of html whose target is not there.
+ *
+ * @param string $html the html to look at
+ * @return array the missing anchors, without the leading hash
+ */
+function local_eventocoursecreation_preview_missing_anchors($html): array {
+    preg_match_all('/href="#([^"]*)"/i', (string)$html, $links);
+    preg_match_all('/\sid="([^"]*)"/i', (string)$html, $ids);
+
+    return array_values(array_diff(array_unique($links[1]), $ids[1]));
+}
+
 $anlassnummer = empty($options['anlassnummer']) ? null : (string)$options['anlassnummer'];
 
 if (!empty($options['courseid'])) {
@@ -202,6 +215,19 @@ if (is_null($anlassnummer)) {
     }
 
     $normalized = local_evento_evento_service::normalize_modulbeschreibung($answer);
+    if (\local_eventocoursecreation\modul_description::is_placeholder($normalized)) {
+        // Evento names neither status nor version nor validity, the text only says that
+        // there is no description. The import skips such a course like a missing one.
+        cli_writeln('  evento knows no module description for this event number, it sent a placeholder');
+        cli_writeln('  the import would skip this course, there is nothing to preview');
+        if (!empty($options['raw'])) {
+            cli_writeln('');
+            cli_writeln('== Raw markup of the placeholder ==');
+            cli_writeln((string)$normalized->mbtext);
+        }
+        local_eventocoursecreation_preview_print_soap($soapresponses);
+        exit(0);
+    }
     $raw = (string)$normalized->mbtext;
     $settings = \local_eventocoursecreation\modul_description::get_settings();
     $accepted = empty($settings->allowedstatus) || in_array((int)$normalized->idstatus, $settings->allowedstatus);
@@ -270,7 +296,10 @@ $checks = array(
     'class attributes survived' => stripos($cleaned, 'class="'
         . \local_eventocoursecreation\modul_description::CLASS_PREFIX) !== false,
     'headings survived' => (bool)preg_match('/<h[1-6][ >]/i', $cleaned),
-    'definition list survived' => stripos($cleaned, '<dl') !== false,
+    // The older markup lists the properties in definition lists, the current one in a table.
+    'evento structure survived' => stripos($cleaned, '<dl') !== false || stripos($cleaned, '<table') !== false,
+    // A module group links from its table of contents to its courses.
+    'every internal link has its target' => local_eventocoursecreation_preview_missing_anchors($cleaned) === array(),
     // A second build has to come out the same, or the import would rewrite the page on
     // every run. The heading and the credits are part of the content, so both builds
     // have to include them, comparing against the bare cleaned text always failed.

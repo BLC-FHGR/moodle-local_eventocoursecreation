@@ -24,11 +24,11 @@
 
 defined('MOODLE_INTERNAL') || die;
 
-$plugin->version   = 2026120700; // The current module version (Date: YYYYMMDDXX)
+$plugin->version   = 2026121600; // The current module version (Date: YYYYMMDDXX)
 $plugin->requires  = 2026042000; // Moodle 5.2, the only release the plugin is developed and run on.
 $plugin->component = 'local_eventocoursecreation';
 $plugin->maturity  = MATURITY_STABLE;
-$plugin->release   = "2.3.0"; // User-friendly version number.
+$plugin->release   = "2.3.1"; // User-friendly version number.
 $plugin->dependencies = array(
     // The module description import calls getEventoModulBeschreibung, which local_evento
     // offers from 2026090100 onwards. It also asks local_evento_service_exception whether
