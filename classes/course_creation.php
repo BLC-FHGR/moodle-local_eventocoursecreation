@@ -42,8 +42,8 @@ class local_eventocoursecreation_course_creation {
     protected $trace;
     // Evento WS reference to local_evento_evento_service.
     protected $eventoservice;
-    // Soapfaultcodes for stop execution.
-    protected $stopsoapfaultcodes = array('HTTP', 'soapenv:Server', 'Server');
+    // Soapfaultcodes for stop execution, without the namespace prefix ("SOAP-ENV:Server" is "Server").
+    protected $stopsoapfaultcodes = array('HTTP', 'Server');
     // Evento enrolplugin.
     protected $enrolplugin;
     // Temporary Array of moodle courses which are created or gotten from the database during sync.
@@ -59,10 +59,11 @@ class local_eventocoursecreation_course_creation {
     /**
      * Initialize the service keeping reference to the soap-client
      *
+     * @param local_evento_evento_service|null $eventoservice the webservice to use, a new one if null
      */
-    public function __construct() {
+    public function __construct(?local_evento_evento_service $eventoservice = null) {
         $this->config = get_config('local_eventocoursecreation');
-        $this->eventoservice = new local_evento_evento_service();
+        $this->eventoservice = $eventoservice ?? new local_evento_evento_service();
         $this->enrolplugin = enrol_get_plugin('evento');
     }
 
@@ -167,10 +168,7 @@ class local_eventocoursecreation_course_creation {
                                         $mainevent = array_shift($maineventarr);
 
                                         if (is_null($mainevent)) {
-                                            $limitationfilter2 = new local_evento_limitationfilter2();
-                                            $eventoanlassfilter = new local_evento_eventoanlassfilter();
-                                            $eventoanlassfilter->idAnlass = $event->anlass_Zusatz15;
-                                            $mainevent = $this->eventoservice->get_events_by_filter($eventoanlassfilter, $limitationfilter2);
+                                            $mainevent = $this->get_main_event($event->anlass_Zusatz15);
 
                                             // Check if main event still has an evento event
                                             if (empty($mainevent) || is_null($mainevent) || $mainevent->idAnlass != $event->anlass_Zusatz15) {
@@ -288,7 +286,7 @@ class local_eventocoursecreation_course_creation {
                                 debugging("Soapfault : ". $fault->__toString());
                                 $this->trace->output("...evento course synchronisation aborted unexpected with a soapfault during "
                                                     . "sync of catid: {$cat->id}; eventnr.:{$event->anlassNummer};");
-                                if (in_array($fault->faultcode, $this->stopsoapfaultcodes)) {
+                                if ($this->is_stop_soapfault($fault)) {
                                     // Stop execution.
                                     $this->trace->finished();
                                     return 1;
@@ -309,7 +307,7 @@ class local_eventocoursecreation_course_creation {
                         debugging("Soapfault : ". $fault->__toString());
                         $this->trace->output("...evento course synchronisation aborted unexpected with a soapfault during "
                                             . "sync of catid: {$cat->id}; eventnr.:{$modn};");
-                        if (in_array($fault->faultcode, $this->stopsoapfaultcodes)) {
+                        if ($this->is_stop_soapfault($fault)) {
                             // Stop execution.
                             $this->trace->finished();
                             return 1;
@@ -699,6 +697,49 @@ class local_eventocoursecreation_course_creation {
         return $return;
     }
 
+
+    /**
+     * Fetches the main event of a "Parallelanlass" from evento.
+     *
+     * Evento expects a limitation filter in every listEventoAnlass request and answers
+     * a request without one with a server fault. An id matches at most one event, so
+     * the result is limited to one, which also keeps the answer a single object.
+     *
+     * @param int $idanlass the id of the main event
+     * @return stdClass|null the main event, null if evento knows no such event
+     * @throws SoapFault if the webservice call failed
+     */
+    protected function get_main_event($idanlass) {
+        $limitationfilter2 = new local_evento_limitationfilter2();
+        $limitationfilter2->themaxresultvalue = 1;
+        $eventoanlassfilter = new local_evento_eventoanlassfilter();
+        $eventoanlassfilter->idAnlass = $idanlass;
+
+        return $this->eventoservice->get_events_by_filter($eventoanlassfilter, $limitationfilter2);
+    }
+
+    /**
+     * Tells whether a soap fault must stop the whole synchronisation.
+     *
+     * The namespace prefix of a faultcode depends on the server, evento sends
+     * "SOAP-ENV:Server" where others send "soapenv:Server". Only the code itself is
+     * compared, without regard to case.
+     *
+     * @param SoapFault $fault the fault to check
+     * @return bool true if the synchronisation has to stop
+     */
+    public function is_stop_soapfault(SoapFault $fault): bool {
+        $faultcode = isset($fault->faultcode) ? (string)$fault->faultcode : '';
+        $position = strrpos($faultcode, ':');
+        $code = ($position === false) ? $faultcode : substr($faultcode, $position + 1);
+
+        foreach ($this->stopsoapfaultcodes as $stopcode) {
+            if (strcasecmp($code, $stopcode) === 0) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     /**
      * Create a new empty hidden course in a category

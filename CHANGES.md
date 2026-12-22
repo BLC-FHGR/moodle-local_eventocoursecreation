@@ -1,5 +1,13 @@
 # Changes for local_eventocoursecreation
 
+## Version 2.3.2 (2026122200)
+*   Ein "Parallelanlass", dessen Hauptanlass in einer anderen Modulgruppe liegt, wird
+    wieder seinem Hauptkurs zugeordnet. Die Abfrage des Hauptanlasses schickte keinen
+    Limitationsfilter, Evento antwortete darauf mit einem Server-Fault ("filter2 is null").
+*   Server- und HTTP-Faults stoppen die Synchronisation wieder. Evento sendet den
+    Faultcode als "SOAP-ENV:Server", verglichen wurde aber nur mit "soapenv:Server" und
+    "Server". Jetzt zählt nur der Code ohne Präfix, Gross- und Kleinschreibung egal.
+
 ## Version 2.3.1 (2026121600)
 *   Evento meldet ein Modul ohne Beschreibung neu mit einem Platzhalter statt mit einem
     Fault. Eine Antwort ohne Status, Version und Gültigkeitsdatum gilt jetzt als fehlende
